@@ -136,7 +136,7 @@ export default function Destinations() {
       // Clear search data to show fresh results
       sessionStorage.removeItem("searchData");
       setReorderedDestinations([]);
-      setSelectedCategory("All");
+      // Don't reset category - let user stay on their selected category
     } catch (error) {
       console.error("Failed to refresh destinations:", error);
     }
@@ -204,6 +204,18 @@ export default function Destinations() {
         </div>
 
         <div className="categories-list">
+          {/* All Category - Shows all destinations */}
+          <button
+            className={`category-btn ${selectedCategory === "All" ? "active" : ""}`}
+            onClick={() => {
+              setReorderedDestinations([]);
+              setSelectedCategory("All");
+            }}
+          >
+            All
+          </button>
+          
+          {/* Individual Categories */}
           {categories.map((cat) => (
             <button
               key={cat.name}
