@@ -42,6 +42,11 @@ class RealtimeUpdateService {
   // Check for database updates
   private async checkForUpdates() {
     try {
+      // Only run on client-side
+      if (typeof window === 'undefined') {
+        return;
+      }
+
       // Get current data from backend
       const [destinations, categories] = await Promise.all([
         api.getDestinations(),
