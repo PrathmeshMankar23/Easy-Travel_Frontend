@@ -1,14 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Star, Clock, Users, X } from "lucide-react";
+import React, { useState, useEffect } from 'react';
+import { Star, Clock, Users, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { api, Destination, Category } from '../../../lib/api';
+import { realtimeService } from '../../../lib/realtime-service';
 import EnquireForm from '../EnquireForm';
-import { api, Destination } from "../../../lib/api";
-
-const categories = [
-  { name: "All" }, { name: "Adventure" }, { name: "Spiritual" }, 
-  { name: "Cultural & Heritage" }, { name: "Beach" }, { name: "Nature" }, { name: "City" }
-];
 
 export default function Destinations() {
   const [activeDest, setActiveDest] = useState<Destination | null>(null);
@@ -18,6 +14,7 @@ export default function Destinations() {
   const [showAllDestinations, setShowAllDestinations] = useState(false);
   const [reorderedDestinations, setReorderedDestinations] = useState<Destination[]>([]);
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch destinations from API
@@ -33,6 +30,24 @@ export default function Destinations() {
       }
     };
     fetchDestinations();
+  }, []);
+
+  // Fetch categories from API
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await api.getCategories();
+        setCategories(data);
+        console.log('✅ Categories loaded:', data.length);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        // Set empty categories array to prevent undefined error
+        setCategories([]);
+        // Show user-friendly error message
+        alert('Unable to load categories. Please check if the backend categories endpoint is working.');
+      }
+    };
+    fetchCategories();
   }, []);
 
   // Reset logic
@@ -112,6 +127,63 @@ export default function Destinations() {
 
   const handleImageClick = (imageUrl: string) => setEnlargedImage(imageUrl);
   const closeEnlargedImage = () => setEnlargedImage(null);
+
+  // Refresh functions for real-time updates
+  const refreshDestinations = async () => {
+    try {
+      const data = await api.getDestinations();
+      setDestinations(data);
+      // Clear search data to show fresh results
+      sessionStorage.removeItem("searchData");
+      setReorderedDestinations([]);
+      setSelectedCategory("All");
+    } catch (error) {
+      console.error("Failed to refresh destinations:", error);
+    }
+  };
+
+  const refreshCategories = async () => {
+    try {
+      const data = await api.getCategories();
+      setCategories(data);
+    } catch (error) {
+      console.error("Failed to refresh categories:", error);
+    }
+  };
+
+  // Subscribe to real-time updates from backend
+  useEffect(() => {
+    const handleRealtimeUpdate = (event: any) => {
+      const { type, action } = event;
+      
+      console.log(`🔄 Real-time update received: ${action} ${type}`);
+      
+      // Refresh data based on update type
+      if (type === 'destination' || action === 'refresh') {
+        refreshDestinations();
+      }
+      if (type === 'category' || action === 'refresh') {
+        refreshCategories();
+      }
+    };
+
+    // Subscribe to real-time service
+    realtimeService.subscribe(handleRealtimeUpdate);
+    
+    return () => {
+      realtimeService.unsubscribe(handleRealtimeUpdate);
+    };
+  }, []);
+
+  // Auto-refresh every 5 seconds for real-time admin updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshDestinations();
+      refreshCategories();
+    }, 5000); // 5 seconds for faster updates
+
+    return () => clearInterval(interval);
+  }, []);
 
   if (isLoading) {
     return (

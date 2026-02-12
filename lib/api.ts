@@ -1,6 +1,22 @@
 // API utility functions for frontend
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://easy-travels-backend.onrender.com/api';
 
+// Debug: Log API URL being used
+console.log('Frontend API Base URL:', API_BASE_URL);
+
+// Test connectivity to backend
+export const testConnectivity = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      method: 'GET'
+    });
+    return response.ok;
+  } catch (error) {
+    console.error('Backend connectivity test failed:', error);
+    return false;
+  }
+};
+
 export interface Destination {
   id: string;
   title: string;
@@ -255,13 +271,23 @@ export const api = {
   async getDestinations(): Promise<Destination[]> {
     try {
       console.log('🔗 Fetching from:', API_BASE_URL);
-      const response = await fetch(`${API_BASE_URL}/destinations`);
+      const response = await fetch(`${API_BASE_URL}/destinations`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
       console.log('📡 Response status:', response.status);
-      if (!response.ok) throw new Error(`HTTP ${response.status}: Failed to fetch destinations`);
+      
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || err.message || "Failed to fetch destinations");
+      }
       return response.json();
     } catch (error) {
-      console.log('❌ Error details:', error);
-      return demoDestinations;
+      console.error('Destinations API Error:', error);
+      // Return empty array as fallback for any network issues
+      return [];
     }
   },
 
@@ -271,20 +297,30 @@ export const api = {
       if (!response.ok) throw new Error('Failed to fetch destination');
       return response.json();
     } catch (error) {
-      const destination = demoDestinations.find(d => d.id === id);
-      if (!destination) throw new Error('Destination not found');
-      return destination;
+      console.error('Destination by ID API Error:', error);
+      throw new Error('Failed to fetch destination. Please check if the backend destinations endpoint exists.');
     }
   },
 
   // Categories
   async getCategories(): Promise<Category[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories`);
-      if (!response.ok) throw new Error('Failed to fetch categories');
+      const response = await fetch(`${API_BASE_URL}/categories`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || err.message || "Failed to fetch categories");
+      }
       return response.json();
     } catch (error) {
-      return demoCategories;
+      console.error('Categories API Error:', error);
+      // Return empty array as fallback for any network issues
+      return [];
     }
   },
 
@@ -294,9 +330,8 @@ export const api = {
       if (!response.ok) throw new Error('Failed to fetch category');
       return response.json();
     } catch (error) {
-      const category = demoCategories.find(c => c.id === id);
-      if (!category) throw new Error('Category not found');
-      return category;
+      console.error('Category by ID API Error:', error);
+      throw new Error('Failed to fetch category. Please check if the backend categories endpoint exists.');
     }
   },
 
@@ -322,5 +357,69 @@ export const api = {
       body: JSON.stringify(contactData),
     });
     if (!response.ok) throw new Error('Failed to submit contact form');
+  },
+
+  // Admin - Destinations CRUD
+  async addDestination(destinationData: Omit<Destination, 'id'>): Promise<Destination> {
+    const response = await fetch(`${API_BASE_URL}/destinations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(destinationData),
+    });
+    if (!response.ok) throw new Error('Failed to add destination');
+    return response.json();
+  },
+
+  async updateDestination(id: string, destinationData: Partial<Destination>): Promise<Destination> {
+    const response = await fetch(`${API_BASE_URL}/destinations/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(destinationData),
+    });
+    if (!response.ok) throw new Error('Failed to update destination');
+    return response.json();
+  },
+
+  async deleteDestination(id: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/destinations/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete destination');
+  },
+
+  // Admin - Categories CRUD
+  async addCategory(categoryData: Omit<Category, 'id'>): Promise<Category> {
+    const response = await fetch(`${API_BASE_URL}/categories`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(categoryData),
+    });
+    if (!response.ok) throw new Error('Failed to add category');
+    return response.json();
+  },
+
+  async updateCategory(id: string, categoryData: Partial<Category>): Promise<Category> {
+    const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(categoryData),
+    });
+    if (!response.ok) throw new Error('Failed to update category');
+    return response.json();
+  },
+
+  async deleteCategory(id: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete category');
   },
 };

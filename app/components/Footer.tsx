@@ -50,7 +50,6 @@ const Footer: React.FC = () => {
             <li><a href="#about">About Us</a></li>
             <li><a href="#destinations">Destinations</a></li>
             <li><a href="#hero">Home</a></li>
-
           </ul>
         </div>
 
