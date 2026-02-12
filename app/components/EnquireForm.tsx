@@ -1,85 +1,103 @@
 "use client";
 
-import React, { useState } from 'react';
-import { X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { api, EnquiryData } from "../../lib/api";
 
-interface EnquireFormProps {
-  isOpen: boolean;
-  onClose: () => void;
+interface Props {
+  destinationId?: string;
   destinationTitle?: string;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
-const EnquireForm: React.FC<EnquireFormProps> = ({ isOpen, onClose, destinationTitle }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    message: ''
+const EnquireForm: React.FC<Props> = ({
+  destinationId,
+  destinationTitle,
+  isOpen = false,
+  onClose = () => {},
+}) => {
+  const [show, setShow] = useState(isOpen);
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const [form, setForm] = useState({
+    customerName: "",
+    email: "",
+    phone: "",
+    message: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Enquiry submitted:', { ...formData, destination: destinationTitle });
-    alert("Enquiry Sent! We'll contact you soon.");
+  useEffect(() => {
+    setShow(isOpen);
+  }, [isOpen]);
+
+  const close = () => {
+    setShow(false);
+    setSubmitted(false);
     onClose();
-    setFormData({ name: '', email: '', phone: '', message: '' });
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+  const change = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  if (!isOpen) return null;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const data: EnquiryData = {
+        ...form,
+        destinationId,
+      };
+
+      await api.submitEnquiry(data);
+      setSubmitted(true);
+      setForm({ customerName: "", email: "", phone: "", message: "" });
+    } catch {
+      alert("Failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!show) return null;
 
   return (
-    <div className="enquire-overlay">
-      <div className="enquire-modal">
-        <button className="close-enquire" onClick={onClose}>
-          <X size={22} />
+    <div className="enquiry-overlay" onClick={close}>
+      <div
+        className="enquiry-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button className="enquiry-close" onClick={close}>
+          ✕
         </button>
 
-        <h2>Enquire for {destinationTitle || 'Your Trip'}</h2>
+        <h2 className="enquiry-title">
+          Enquire for {destinationTitle}
+        </h2>
 
-        <form className="enquire-form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            name="name"
-            placeholder="Full Name"
-            value={formData.name}
-            onChange={handleInputChange}
-            required
-          />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email Address"
-            value={formData.email}
-            onChange={handleInputChange}
-            required
-          />
-          <input
-            type="tel"
-            name="phone"
-            placeholder="Phone Number"
-            value={formData.phone}
-            onChange={handleInputChange}
-            required
-          />
-          <textarea
-            name="message"
-            placeholder="Tell us about your trip..."
-            rows={4}
-            value={formData.message}
-            onChange={handleInputChange}
-          />
-
-          <button type="submit" className="submit-enquiry">
-            Submit Enquiry
-          </button>
-        </form>
+        {submitted ? (
+          <div className="enquiry-success">
+            <div className="success-icon">✅</div>
+            <p>Submitted successfully!</p>
+            <button className="enquiry-submit" onClick={close}>
+              Close
+            </button>
+          </div>
+        ) : (
+          <form className="enquiry-form" onSubmit={submit}>
+            <input name="customerName" placeholder="Full Name" onChange={change} required />
+            <input name="email" type="email" placeholder="Email Address" onChange={change} required />
+            <input name="phone" placeholder="Phone Number" onChange={change} required />
+            <textarea name="message" placeholder="Tell us about your trip..." onChange={change} />
+            <button className="enquiry-submit" disabled={loading}>
+              {loading ? "Sending..." : "Submit Enquiry"}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

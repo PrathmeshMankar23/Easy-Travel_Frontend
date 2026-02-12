@@ -1,9 +1,8 @@
 import React from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
-import Destinations from './components/Destinations';
-import About from './components/About'; // Import the new combined component
-import Contact from './components/Contact';
+import Destinations from './components/Destinations/Destinations';
+import About from './components/About';
 import Footer from './components/Footer';
 
 export default function Home() {
@@ -12,8 +11,7 @@ export default function Home() {
       <Header />
       <Hero />
       <Destinations />
-      <About /> 
-      <Contact />
+      <About />
       <Footer />
     </main>
   );
